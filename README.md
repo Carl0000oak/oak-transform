@@ -1,6 +1,6 @@
 # oak-transform
 
-[English](#english) | [Português](#português) | [Español](#español) | [中文（简体）](#中文)
+[English](#english) | [Português](#português) | [Español](#español) | [Français](#français) | [中文（简体）](#中文)
 
 ---
 
@@ -24,9 +24,8 @@ oak-transform/
 
 ### Installation
 
-#### R (`oaktransform`)
-
 ```r
+# R package from GitHub
 # install.packages("remotes")
 remotes::install_github(
   "Carl0000oak/oak-transform",
@@ -34,51 +33,28 @@ remotes::install_github(
   subdir = "r-pkg",
   force = TRUE
 )
-
 library(oaktransform)
-```
 
-Or load `oak.R` directly without installing the package:
-
-```r
+# Or load oak.R directly
 source("[https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R](https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R)")
 ```
 
-#### Python
-
 ```bash
+# Python (if packaged) or clone for local import
 pip install "git+[https://github.com/Carl0000oak/oak-transform.git@main](https://github.com/Carl0000oak/oak-transform.git@main)"
 ```
 
-```python
-import sys
+### R Functions Explained & How to Call
 
-sys.path.append("python")  # adjust path to your Python module
-```
-
-### R Functions Explained
-
-| R Function | How It Works |
-| :--- | :--- |
-| `oak_default_funcs()` | Returns the default list of transformation functions (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) applied on non-negative inputs (`pmax(u, 0)`). |
-| `oak_compute_scale(x)` | Estimates a positive scale from finite values in `x` using quantile spreads (`q75 - q25`, `q90 - q10`, `q95 - q05`, `q99 - q01`), falling back to `max(x) - min(x)` or `1.0`. |
-| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Computes quantiles `q1`, `q2`, `q3`, scale, and asymmetric spacing/tail bounds (`d32`, `d21`, `d_plus`, `d_minus`), returning an `"oak_params"` object. |
-| `oak_transform_vec(x, params)` | Maps finite values of `x` around median `q2` and quartiles `q1`/`q3` multiplied by `fn(abs(xv - q2) / scale)`, keeping non-finite values as `NA_real_`. |
-| `oak_manual_fit(x, func, k, c, eps0, funcs)` / `oak_manual_transform(model, newdata)` | Fits a chosen named or custom function (`func = "pot_025"` by default) into an `"oak_manual"` object and transforms `newdata`. |
-| `oak_auto_fit(x, ks, c, eps0, funcs)` / `oak_auto_transform(model, newdata)` | Tests candidate `funcs` across `ks` (`c(0.5, 1.0, 2.0)` by default), picks the pair maximizing Shapiro–Wilk `W` (`3` to `5000` finite values), and returns an `"oak_auto"` model. |
-| `oak_inverse_transform(model, y, tol = 1e-10)` | Expands a search bracket around `q2` and solves for `x` given `y` using `stats::uniroot`. |
-
-### Python Functions Explained
-
-> Replace the placeholders below with the exact function/class names and signatures from your Python implementation.
-
-- **Default / custom base functions:** Define the candidate transformation functions (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`, or custom callables).
-- **Scale & parameter estimation:** Compute quantile anchors (`q1`, `q2`, `q3`), scale, and spacing/tail parameters (`k`, `c`, `eps0`).
-- **Forward transformation:** Transform arrays/series while handling missing (`NaN`) or non-finite values consistently.
-- **Manual & automatic fitting:** Support explicit function/parameter selection as well as automated candidate selection.
-- **Inverse transformation:** Map transformed values back to the original scale within numerical tolerance.
-
-### R Usage Example
+| Function | What It Does | Example Call |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Returns built-in functions (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) on non-negative inputs. | `funcs <- oak_default_funcs()` |
+| `oak_compute_scale(x)` | Estimates positive scale from quantile spreads or range (`1.0` fallback). | `s <- oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Builds `"oak_params"` from finite numeric values in `x`. | `p <- oak_fit_params(x, funcs$pot_025, "pot_025", 1.0, 0.1, 1e-9)` |
+| `oak_transform_vec(x, params)` | Transforms `x` around median `q2` and quartiles `q1`/`q3`, keeping non-finite values as `NA_real_`. | `z <- oak_transform_vec(x, p)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Fits a chosen named or custom function (`"oak_manual"`) and applies to `newdata`. | `m <- oak_manual_fit(x, func = "log1p_010", k = 1.0)`<br>`z <- oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Selects `func` and `k` maximizing Shapiro–Wilk `W` (`3` to `5000` finite values) and transforms data. | `m_auto <- oak_auto_fit(x)`<br>`z_auto <- oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol = 1e-10)` | Numerically inverts `y` back to original scale with `stats::uniroot`. | `x_rec <- oak_inverse_transform(m_auto, z_auto)` |
 
 ```r
 library(oaktransform)
@@ -88,10 +64,37 @@ x <- rlnorm(150, meanlog = 1.0, sdlog = 0.9)
 
 fit_auto <- oak_auto_fit(x)
 fit_auto$choice
-
 z_auto <- oak_auto_transform(fit_auto, x)
-x_rec_auto <- oak_inverse_transform(fit_auto, z_auto)
-max(abs(x - x_rec_auto), na.rm = TRUE)
+x_rec <- oak_inverse_transform(fit_auto, z_auto)
+max(abs(x - x_rec), na.rm = TRUE)
+```
+
+### Python Functions Explained & How to Call
+
+> Replace example names below with your exact Python module/function names once finalized.
+
+| Python Function (example) | What It Does | Example Call |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Returns dictionary of built-in functions (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`). | `funcs = oak_default_funcs()` |
+| `oak_compute_scale(x)` | Computes scale from quantile spreads or range (`1.0` fallback). | `s = oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, ...)` | Computes quantiles (`q1`, `q2`, `q3`), scale, and spacing/tail parameters (`k`, `c`, `eps0`). | `params = oak_fit_params(x, funcs["pot_025"], func_name="pot_025", k=1.0)` |
+| `oak_transform_vec(x, params)` | Applies asymmetric mapping to array/series `x`, preserving `NaN`/non-finite values. | `z = oak_transform_vec(x, params)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Fits a named or custom callable and transforms `newdata`. | `m = oak_manual_fit(x, func="log1p_010", k=1.0)`<br>`z = oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Evaluates candidate functions and `k` values, returning best fit and transformed array. | `m_auto = oak_auto_fit(x, ks=[0.5, 1.0, 2.0])`<br>`z_auto = oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol=1e-10)` | Numerically inverts `y` back to original scale. | `x_rec = oak_inverse_transform(m_auto, z_auto, tol=1e-10)` |
+
+```python
+import numpy as np
+
+# from your_python_module import oak_auto_fit, oak_auto_transform, oak_inverse_transform
+
+rng = np.random.default_rng(42)
+x = rng.lognormal(mean=1.0, sigma=0.9, size=150)
+
+m_auto = oak_auto_fit(x)
+z_auto = oak_auto_transform(m_auto, x)
+x_rec = oak_inverse_transform(m_auto, z_auto)
+print(np.nanmax(np.abs(x - x_rec)))
 ```
 
 ---
@@ -116,9 +119,8 @@ oak-transform/
 
 ### Instalação
 
-#### R (`oaktransform`)
-
 ```r
+# Pacote R a partir do GitHub
 # install.packages("remotes")
 remotes::install_github(
   "Carl0000oak/oak-transform",
@@ -126,51 +128,28 @@ remotes::install_github(
   subdir = "r-pkg",
   force = TRUE
 )
-
 library(oaktransform)
-```
 
-Ou carregue `oak.R` diretamente sem instalar o pacote:
-
-```r
+# Ou carregar oak.R diretamente
 source("[https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R](https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R)")
 ```
 
-#### Python
-
 ```bash
+# Python (se empacotado) ou clonar para importação local
 pip install "git+[https://github.com/Carl0000oak/oak-transform.git@main](https://github.com/Carl0000oak/oak-transform.git@main)"
 ```
 
-```python
-import sys
+### Funções em R Explicadas e Como Chamar
 
-sys.path.append("python")  # ajuste o caminho para o seu módulo Python
-```
-
-### Explicação das Funções em R
-
-| Função em R | Como Funciona |
-| :--- | :--- |
-| `oak_default_funcs()` | Retorna a lista padrão de funções (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) aplicadas sobre valores não negativos (`pmax(u, 0)`). |
-| `oak_compute_scale(x)` | Estima uma escala positiva a partir dos valores finitos de `x` usando amplitudes interquantílicas (`q75 - q25`, `q90 - q10`, `q95 - q05`, `q99 - q01`), com fallback para `max(x) - min(x)` ou `1.0`. |
-| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Calcula os quantis `q1`, `q2`, `q3`, a escala e os limites assimétricos de espaçamento/cauda (`d32`, `d21`, `d_plus`, `d_minus`), retornando um objeto `"oak_params"`. |
-| `oak_transform_vec(x, params)` | Mapeia valores finitos de `x` em torno da mediana `q2` e dos quartis `q1`/`q3` multiplicados por `fn(abs(xv - q2) / scale)`, mantendo valores não finitos como `NA_real_`. |
-| `oak_manual_fit(x, func, k, c, eps0, funcs)` / `oak_manual_transform(model, newdata)` | Ajusta uma função escolhida por nome ou função própria (`func = "pot_025"` por padrão) em um objeto `"oak_manual"` e transforma `newdata`. |
-| `oak_auto_fit(x, ks, c, eps0, funcs)` / `oak_auto_transform(model, newdata)` | Testa as funções em `funcs` nos valores de `ks` (`c(0.5, 1.0, 2.0)` por padrão), escolhe a dupla com maior estatística `W` de Shapiro–Wilk (`3` a `5000` valores finitos) e retorna um modelo `"oak_auto"`. |
-| `oak_inverse_transform(model, y, tol = 1e-10)` | Expande um intervalo ao redor de `q2` e resolve a inversa de `y` para `x` usando `stats::uniroot`. |
-
-### Explicação das Funções em Python
-
-> Substitua os itens abaixo pelos nomes exatos de funções/classes e assinaturas da sua implementação em Python.
-
-- **Funções-base padrão ou personalizadas:** Definem as funções candidatas (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh` ou funções definidas pelo usuário).
-- **Estimativa de escala e parâmetros:** Calculam os quantis de referência (`q1`, `q2`, `q3`), a escala e os parâmetros de cauda/espaçamento (`k`, `c`, `eps0`).
-- **Transformação direta:** Aplicam a transformação em arrays/séries tratando valores ausentes (`NaN`) ou não finitos de forma consistente.
-- **Ajuste manual e automático:** Permitem escolher função e parâmetros manualmente ou selecionar automaticamente entre candidatas.
-- **Transformação inversa:** Recuperam a escala original a partir dos valores transformados dentro da tolerância numérica.
-
-### Exemplo de Uso em R
+| Função | O Que Faz | Exemplo de Chamada |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Retorna funções padrão (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) em entradas não negativas. | `funcs <- oak_default_funcs()` |
+| `oak_compute_scale(x)` | Estima escala positiva a partir de amplitudes interquantílicas ou amplitude total (`1.0` como fallback). | `s <- oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Cria objeto `"oak_params"` a partir dos valores finitos de `x`. | `p <- oak_fit_params(x, funcs$pot_025, "pot_025", 1.0, 0.1, 1e-9)` |
+| `oak_transform_vec(x, params)` | Transforma `x` em torno da mediana `q2` e quartis `q1`/`q3`, mantendo não finitos como `NA_real_`. | `z <- oak_transform_vec(x, p)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajusta função nomeada ou personalizada (`"oak_manual"`) e aplica a `newdata`. | `m <- oak_manual_fit(x, func = "log1p_010", k = 1.0)`<br>`z <- oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Seleciona `func` e `k` que maximizam Shapiro–Wilk `W` (`3` a `5000` valores finitos) e transforma dados. | `m_auto <- oak_auto_fit(x)`<br>`z_auto <- oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol = 1e-10)` | Inverte numericamente `y` para a escala original via `stats::uniroot`. | `x_rec <- oak_inverse_transform(m_auto, z_auto)` |
 
 ```r
 library(oaktransform)
@@ -180,10 +159,37 @@ x <- rlnorm(150, meanlog = 1.0, sdlog = 0.9)
 
 fit_auto <- oak_auto_fit(x)
 fit_auto$choice
-
 z_auto <- oak_auto_transform(fit_auto, x)
-x_rec_auto <- oak_inverse_transform(fit_auto, z_auto)
-max(abs(x - x_rec_auto), na.rm = TRUE)
+x_rec <- oak_inverse_transform(fit_auto, z_auto)
+max(abs(x - x_rec), na.rm = TRUE)
+```
+
+### Funções em Python Explicadas e Como Chamar
+
+> Substitua os nomes de exemplo abaixo pelos nomes reais das funções/módulo em Python quando finalizar.
+
+| Função em Python (exemplo) | O Que Faz | Exemplo de Chamada |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Retorna dicionário das funções padrão (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`). | `funcs = oak_default_funcs()` |
+| `oak_compute_scale(x)` | Calcula escala a partir de amplitudes interquantílicas ou amplitude total (`1.0` como fallback). | `s = oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, ...)` | Calcula quantis (`q1`, `q2`, `q3`), escala e parâmetros (`k`, `c`, `eps0`). | `params = oak_fit_params(x, funcs["pot_025"], func_name="pot_025", k=1.0)` |
+| `oak_transform_vec(x, params)` | Aplica transformação assimétrica ao array/série `x`, preservando `NaN`/não finitos. | `z = oak_transform_vec(x, params)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajusta função nomeada ou callable próprio e transforma `newdata`. | `m = oak_manual_fit(x, func="log1p_010", k=1.0)`<br>`z = oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Avalia funções candidatas e valores de `k`, retornando o melhor ajuste e dados transformados. | `m_auto = oak_auto_fit(x, ks=[0.5, 1.0, 2.0])`<br>`z_auto = oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol=1e-10)` | Inverte numericamente `y` de volta à escala original. | `x_rec = oak_inverse_transform(m_auto, z_auto, tol=1e-10)` |
+
+```python
+import numpy as np
+
+# from seu_modulo_python import oak_auto_fit, oak_auto_transform, oak_inverse_transform
+
+rng = np.random.default_rng(42)
+x = rng.lognormal(mean=1.0, sigma=0.9, size=150)
+
+m_auto = oak_auto_fit(x)
+z_auto = oak_auto_transform(m_auto, x)
+x_rec = oak_inverse_transform(m_auto, z_auto)
+print(np.nanmax(np.abs(x - x_rec)))
 ```
 
 ---
@@ -208,9 +214,8 @@ oak-transform/
 
 ### Instalación
 
-#### R (`oaktransform`)
-
 ```r
+# Paquete R desde GitHub
 # install.packages("remotes")
 remotes::install_github(
   "Carl0000oak/oak-transform",
@@ -218,51 +223,28 @@ remotes::install_github(
   subdir = "r-pkg",
   force = TRUE
 )
-
 library(oaktransform)
-```
 
-O carga `oak.R` directamente sin instalar el paquete:
-
-```r
+# O cargar oak.R directamente
 source("[https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R](https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R)")
 ```
 
-#### Python
-
 ```bash
+# Python (si está empaquetado) o clonar para importar localmente
 pip install "git+[https://github.com/Carl0000oak/oak-transform.git@main](https://github.com/Carl0000oak/oak-transform.git@main)"
 ```
 
-```python
-import sys
+### Funciones en R Explicadas y Cómo Llamarlas
 
-sys.path.append("python")  # ajusta la ruta a tu módulo en Python
-```
-
-### Explicación de Funciones en R
-
-| Función en R | Funcionamiento |
-| :--- | :--- |
-| `oak_default_funcs()` | Devuelve la lista predeterminada de funciones (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) aplicadas sobre entradas no negativas (`pmax(u, 0)`). |
-| `oak_compute_scale(x)` | Estima una escala positiva a partir de valores finitos en `x` usando rangos intercuantílicos (`q75 - q25`, `q90 - q10`, `q95 - q05`, `q99 - q01`), con respaldo en `max(x) - min(x)` o `1.0`. |
-| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Calcula los cuantiles `q1`, `q2`, `q3`, la escala y los límites asimétricos de espaciado/cola (`d32`, `d21`, `d_plus`, `d_minus`), devolviendo un objeto `"oak_params"`. |
-| `oak_transform_vec(x, params)` | Transforma valores finitos de `x` alrededor de la mediana `q2` y los cuartiles `q1`/`q3` multiplicados por `fn(abs(xv - q2) / scale)`, manteniendo no finitos como `NA_real_`. |
-| `oak_manual_fit(x, func, k, c, eps0, funcs)` / `oak_manual_transform(model, newdata)` | Ajusta una función elegida por nombre o personalizada (`func = "pot_025"` por defecto) en un objeto `"oak_manual"` y transforma `newdata`. |
-| `oak_auto_fit(x, ks, c, eps0, funcs)` / `oak_auto_transform(model, newdata)` | Evalúa las funciones en `funcs` sobre `ks` (`c(0.5, 1.0, 2.0)` por defecto), elige la pareja que maximiza el estadístico `W` de Shapiro–Wilk (`3` a `5000` valores finitos) y devuelve un modelo `"oak_auto"`. |
-| `oak_inverse_transform(model, y, tol = 1e-10)` | Amplía un intervalo alrededor de `q2` y resuelve la inversa de `y` hacia `x` mediante `stats::uniroot`. |
-
-### Explicación de Funciones en Python
-
-> Sustituye los elementos siguientes por los nombres exactos de funciones/clases y firmas de tu implementación en Python.
-
-- **Funciones base predefinidas o personalizadas:** Definen las funciones candidatas (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh` o funciones definidas por el usuario).
-- **Estimación de escala y parámetros:** Calculan los cuantiles de referencia (`q1`, `q2`, `q3`), la escala y los parámetros de cola/espaciado (`k`, `c`, `eps0`).
-- **Transformación directa:** Aplican la transformación a arreglos/series manejando valores faltantes (`NaN`) o no finitos de forma consistente.
-- **Ajuste manual y automático:** Permiten elegir función y parámetros manualmente o seleccionar automáticamente entre candidatas.
-- **Transformación inversa:** Recuperan la escala original a partir de los valores transformados dentro de la tolerancia numérica.
-
-### Ejemplo de Uso en R
+| Función | Qué Hace | Ejemplo de Llamada |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Devuelve funciones predefinidas (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) en entradas no negativas. | `funcs <- oak_default_funcs()` |
+| `oak_compute_scale(x)` | Estima escala positiva a partir de rangos intercuantílicos o amplitud total (`1.0` de respaldo). | `s <- oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Crea objeto `"oak_params"` a partir de valores numéricos finitos en `x`. | `p <- oak_fit_params(x, funcs$pot_025, "pot_025", 1.0, 0.1, 1e-9)` |
+| `oak_transform_vec(x, params)` | Transforma `x` alrededor de la mediana `q2` y cuartiles `q1`/`q3`, manteniendo no finitos como `NA_real_`. | `z <- oak_transform_vec(x, p)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajusta función con nombre o personalizada (`"oak_manual"`) y aplica a `newdata`. | `m <- oak_manual_fit(x, func = "log1p_010", k = 1.0)`<br>`z <- oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Selecciona `func` y `k` que maximizan Shapiro–Wilk `W` (`3` a `5000` valores finitos) y transforma datos. | `m_auto <- oak_auto_fit(x)`<br>`z_auto <- oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol = 1e-10)` | Invierte numéricamente `y` hacia la escala original con `stats::uniroot`. | `x_rec <- oak_inverse_transform(m_auto, z_auto)` |
 
 ```r
 library(oaktransform)
@@ -272,10 +254,132 @@ x <- rlnorm(150, meanlog = 1.0, sdlog = 0.9)
 
 fit_auto <- oak_auto_fit(x)
 fit_auto$choice
-
 z_auto <- oak_auto_transform(fit_auto, x)
-x_rec_auto <- oak_inverse_transform(fit_auto, z_auto)
-max(abs(x - x_rec_auto), na.rm = TRUE)
+x_rec <- oak_inverse_transform(fit_auto, z_auto)
+max(abs(x - x_rec), na.rm = TRUE)
+```
+
+### Funciones en Python Explicadas y Cómo Llamarlas
+
+> Sustituye los nombres de ejemplo por los nombres exactos de tus funciones/módulo en Python.
+
+| Función en Python (ejemplo) | Qué Hace | Ejemplo de Llamada |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Devuelve diccionario de funciones predefinidas (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`). | `funcs = oak_default_funcs()` |
+| `oak_compute_scale(x)` | Calcula escala desde rangos intercuantílicos o amplitud total (`1.0` de respaldo). | `s = oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, ...)` | Calcula cuantiles (`q1`, `q2`, `q3`), escala y parámetros (`k`, `c`, `eps0`). | `params = oak_fit_params(x, funcs["pot_025"], func_name="pot_025", k=1.0)` |
+| `oak_transform_vec(x, params)` | Aplica transformación asimétrica al arreglo/serie `x`, conservando `NaN`/no finitos. | `z = oak_transform_vec(x, params)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajusta función con nombre o callable propio y transforma `newdata`. | `m = oak_manual_fit(x, func="log1p_010", k=1.0)`<br>`z = oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Evalúa funciones candidatas y valores de `k`, devolviendo mejor ajuste y datos transformados. | `m_auto = oak_auto_fit(x, ks=[0.5, 1.0, 2.0])`<br>`z_auto = oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol=1e-10)` | Invierte numéricamente `y` hacia la escala original. | `x_rec = oak_inverse_transform(m_auto, z_auto, tol=1e-10)` |
+
+```python
+import numpy as np
+
+# from tu_modulo_python import oak_auto_fit, oak_auto_transform, oak_inverse_transform
+
+rng = np.random.default_rng(42)
+x = rng.lognormal(mean=1.0, sigma=0.9, size=150)
+
+m_auto = oak_auto_fit(x)
+z_auto = oak_auto_transform(m_auto, x)
+x_rec = oak_inverse_transform(m_auto, z_auto)
+print(np.nanmax(np.abs(x - x_rec)))
+```
+
+---
+
+<a id="français"></a>
+
+## Français
+
+`oak-transform` propose des transformations asymétriques basées sur les quantiles, un ajustement manuel ou automatique des paramètres et une inversion numérique (`stats::uniroot` sous R) pour des données continues asymétriques en **R** (`oaktransform` dans `r-pkg/`) et **Python**.
+
+### Structure du Dépôt
+
+```text
+oak-transform/
+├── r-pkg/
+│   ├── DESCRIPTION
+│   ├── NAMESPACE
+│   └── R/
+│       └── oak.R
+└── python/ # à adapter selon le chemin de votre module/package Python
+```
+
+### Installation
+
+```r
+# Package R depuis GitHub
+# install.packages("remotes")
+remotes::install_github(
+  "Carl0000oak/oak-transform",
+  ref = "main",
+  subdir = "r-pkg",
+  force = TRUE
+)
+library(oaktransform)
+
+# Ou charger oak.R directement
+source("[https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R](https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R)")
+```
+
+```bash
+# Python (si packagé) ou cloner pour un import local
+pip install "git+[https://github.com/Carl0000oak/oak-transform.git@main](https://github.com/Carl0000oak/oak-transform.git@main)"
+```
+
+### Fonctions R Expliquées et Comment les Appeler
+
+| Fonction | Rôle | Exemple d'Appel |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Renvoie les fonctions intégrées (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`) sur entrées positives/nulles. | `funcs <- oak_default_funcs()` |
+| `oak_compute_scale(x)` | Estime une échelle positive à partir des écarts interquantiles ou de l'étendue (`1.0` par défaut). | `s <- oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, func_name, k, c, eps0)` | Crée un objet `"oak_params"` à partir des valeurs finies de `x`. | `p <- oak_fit_params(x, funcs$pot_025, "pot_025", 1.0, 0.1, 1e-9)` |
+| `oak_transform_vec(x, params)` | Transforme `x` autour de la médiane `q2` et des quartiles `q1`/`q3`, en gardant les non finis en `NA_real_`. | `z <- oak_transform_vec(x, p)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajuste une fonction nommée ou personnalisée (`"oak_manual"`) et l'applique à `newdata`. | `m <- oak_manual_fit(x, func = "log1p_010", k = 1.0)`<br>`z <- oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Choisit `func` et `k` maximisant `W` de Shapiro–Wilk (`3` à `5000` valeurs finies) et transforme les données. | `m_auto <- oak_auto_fit(x)`<br>`z_auto <- oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol = 1e-10)` | Inverse numériquement `y` vers l'échelle d'origine via `stats::uniroot`. | `x_rec <- oak_inverse_transform(m_auto, z_auto)` |
+
+```r
+library(oaktransform)
+
+set.seed(42)
+x <- rlnorm(150, meanlog = 1.0, sdlog = 0.9)
+
+fit_auto <- oak_auto_fit(x)
+fit_auto$choice
+z_auto <- oak_auto_transform(fit_auto, x)
+x_rec <- oak_inverse_transform(fit_auto, z_auto)
+max(abs(x - x_rec), na.rm = TRUE)
+```
+
+### Fonctions Python Expliquées et Comment les Appeler
+
+> Remplacez les noms d'exemple ci-dessous par les noms exacts de vos fonctions/module Python.
+
+| Fonction Python (exemple) | Rôle | Exemple d'Appel |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | Renvoie le dictionnaire des fonctions intégrées (`pot_025`, `pot_050`, `log1p_010`, `log1p_003`, `asinh_003`, `tanh`). | `funcs = oak_default_funcs()` |
+| `oak_compute_scale(x)` | Calcule l'échelle depuis les écarts interquantiles ou l'étendue (`1.0` par défaut). | `s = oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, ...)` | Calcule les quantiles (`q1`, `q2`, `q3`), l'échelle et les paramètres (`k`, `c`, `eps0`). | `params = oak_fit_params(x, funcs["pot_025"], func_name="pot_025", k=1.0)` |
+| `oak_transform_vec(x, params)` | Applique la transformation asymétrique au tableau/série `x`, en conservant `NaN`/non finis. | `z = oak_transform_vec(x, params)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | Ajuste une fonction nommée ou personnalisée et transforme `newdata`. | `m = oak_manual_fit(x, func="log1p_010", k=1.0)`<br>`z = oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | Évalue les fonctions candidates et valeurs de `k`, renvoyant le meilleur modèle et les données transformées. | `m_auto = oak_auto_fit(x, ks=[0.5, 1.0, 2.0])`<br>`z_auto = oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol=1e-10)` | Inverse numériquement `y` vers l'échelle d'origine. | `x_rec = oak_inverse_transform(m_auto, z_auto, tol=1e-10)` |
+
+```python
+import numpy as np
+
+# from votre_module_python import oak_auto_fit, oak_auto_transform, oak_inverse_transform
+
+rng = np.random.default_rng(42)
+x = rng.lognormal(mean=1.0, sigma=0.9, size=150)
+
+m_auto = oak_auto_fit(x)
+z_auto = oak_auto_transform(m_auto, x)
+x_rec = oak_inverse_transform(m_auto, z_auto)
+print(np.nanmax(np.abs(x - x_rec)))
 ```
 
 ---
@@ -300,9 +404,8 @@ oak-transform/
 
 ### 安装方法
 
-#### R（`oaktransform`）
-
 ```r
+# 从 GitHub 安装 R 包
 # install.packages("remotes")
 remotes::install_github(
   "Carl0000oak/oak-transform",
@@ -310,51 +413,28 @@ remotes::install_github(
   subdir = "r-pkg",
   force = TRUE
 )
-
 library(oaktransform)
-```
 
-或直接通过 `source()` 加载 `oak.R`（无需安装包）：
-
-```r
+# 或直接加载 oak.R
 source("[https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R](https://raw.githubusercontent.com/Carl0000oak/oak-transform/main/r-pkg/R/oak.R)")
 ```
 
-#### Python
-
 ```bash
+# Python（若已打包）或克隆后本地导入
 pip install "git+[https://github.com/Carl0000oak/oak-transform.git@main](https://github.com/Carl0000oak/oak-transform.git@main)"
 ```
 
-```python
-import sys
+### R 函数说明与调用方式
 
-sys.path.append("python")  # 请按实际 Python 模块路径调整
-```
-
-### R 函数说明
-
-| R 函数 | 工作原理 |
-| :--- | :--- |
-| `oak_default_funcs()` | 返回默认变换函数列表（`pot_025`、`pot_050`、`log1p_010`、`log1p_003`、`asinh_003`、`tanh`），作用于非负输入（`pmax(u, 0)`）。 |
-| `oak_compute_scale(x)` | 基于 `x` 中的有限值与分位数间距（`q75 - q25`、`q90 - q10`、`q95 - q05`、`q99 - q01`）估计正尺度，必要时回退至 `max(x) - min(x)` 或 `1.0`。 |
-| `oak_fit_params(x, fn, func_name, k, c, eps0)` | 计算分位数 `q1`、`q2`、`q3`、尺度以及非对称间距/尾部边界（`d32`、`d21`、`d_plus`、`d_minus`），返回 `"oak_params"` 对象。 |
-| `oak_transform_vec(x, params)` | 围绕中位数 `q2` 与四分位数 `q1`/`q3` 并结合 `fn(abs(xv - q2) / scale)` 变换 `x` 的有限值，非有限值保持为 `NA_real_`。 |
-| `oak_manual_fit(x, func, k, c, eps0, funcs)` / `oak_manual_transform(model, newdata)` | 将指定的内置或自定义函数（默认 `func = "pot_025"`）拟合为 `"oak_manual"` 对象并对 `newdata` 进行变换。 |
-| `oak_auto_fit(x, ks, c, eps0, funcs)` / `oak_auto_transform(model, newdata)` | 在 `ks`（默认 `c(0.5, 1.0, 2.0)`）上评估 `funcs` 中的候选函数，选择使 Shapiro–Wilk `W`（`3` 至 `5000` 个有限值）最大的组合并返回 `"oak_auto"` 模型。 |
-| `oak_inverse_transform(model, y, tol = 1e-10)` | 在 `q2` 周围扩展搜索区间，并使用 `stats::uniroot` 将 `y` 反算回原始尺度 `x`。 |
-
-### Python 函数说明
-
-> 请将以下条目替换为 Python 实现中的真实函数/类名与参数签名。
-
-- **内置或自定义基函数：** 定义候选变换函数（如 `pot_025`、`pot_050`、`log1p_010`、`log1p_003`、`asinh_003`、`tanh` 或用户自定义函数）。
-- **尺度与参数估计：** 计算分位数锚点（`q1`、`q2`、`q3`）、尺度以及尾部/间距参数（`k`、`c`、`eps0`）。
-- **正向变换：** 对数组或序列执行变换，并一致处理缺失值（`NaN`）或非有限值。
-- **手动与自动拟合：** 支持显式指定函数与参数，或在候选组合之间自动挑选。
-- **逆向变换：** 在给定数值容差下将变换结果还原回原始尺度。
-
-### R 使用示例
+| 函数 | 功能说明 | 调用示例 |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | 返回非负输入上的内置变换函数（`pot_025`、`pot_050`、`log1p_010`、`log1p_003`、`asinh_003`、`tanh`）。 | `funcs <- oak_default_funcs()` |
+| `oak_compute_scale(x)` | 基于分位数间距或极差估计正尺度（回退值为 `1.0`）。 | `s <- oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, func_name, k, c, eps0)` | 根据 `x` 的有限数值构建 `"oak_params"` 对象。 | `p <- oak_fit_params(x, funcs$pot_025, "pot_025", 1.0, 0.1, 1e-9)` |
+| `oak_transform_vec(x, params)` | 围绕中位数 `q2` 与四分位数 `q1`/`q3` 变换 `x`，非有限值保持为 `NA_real_`。 | `z <- oak_transform_vec(x, p)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | 拟合指定或自定义函数（`"oak_manual"`）并变换 `newdata`。 | `m <- oak_manual_fit(x, func = "log1p_010", k = 1.0)`<br>`z <- oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | 选择使 Shapiro–Wilk `W`（`3` 至 `5000` 个有限值）最大的 `func` 与 `k` 并变换数据。 | `m_auto <- oak_auto_fit(x)`<br>`z_auto <- oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol = 1e-10)` | 使用 `stats::uniroot` 将 `y` 数值反算回原始尺度。 | `x_rec <- oak_inverse_transform(m_auto, z_auto)` |
 
 ```r
 library(oaktransform)
@@ -364,8 +444,35 @@ x <- rlnorm(150, meanlog = 1.0, sdlog = 0.9)
 
 fit_auto <- oak_auto_fit(x)
 fit_auto$choice
-
 z_auto <- oak_auto_transform(fit_auto, x)
-x_rec_auto <- oak_inverse_transform(fit_auto, z_auto)
-max(abs(x - x_rec_auto), na.rm = TRUE)
+x_rec <- oak_inverse_transform(fit_auto, z_auto)
+max(abs(x - x_rec), na.rm = TRUE)
+```
+
+### Python 函数说明与调用方式
+
+> 请将下方示例名称替换为你的 Python 模块/函数真实名称。
+
+| Python 函数（示例） | 功能说明 | 调用示例 |
+| :--- | :--- | :--- |
+| `oak_default_funcs()` | 返回内置变换函数字典（`pot_025`、`pot_050`、`log1p_010`、`log1p_003`、`asinh_003`、`tanh`）。 | `funcs = oak_default_funcs()` |
+| `oak_compute_scale(x)` | 根据分位数间距或极差计算尺度（回退值为 `1.0`）。 | `s = oak_compute_scale(x)` |
+| `oak_fit_params(x, fn, ...)` | 计算分位数（`q1`、`q2`、`q3`）、尺度与参数（`k`、`c`、`eps0`）。 | `params = oak_fit_params(x, funcs["pot_025"], func_name="pot_025", k=1.0)` |
+| `oak_transform_vec(x, params)` | 对数组/序列 `x` 应用非对称变换，保留 `NaN`/非有限值。 | `z = oak_transform_vec(x, params)` |
+| `oak_manual_fit()` / `oak_manual_transform()` | 拟合命名或自定义可调用函数并变换 `newdata`。 | `m = oak_manual_fit(x, func="log1p_010", k=1.0)`<br>`z = oak_manual_transform(m, x)` |
+| `oak_auto_fit()` / `oak_auto_transform()` | 评估候选函数与 `k` 值，返回最佳拟合与变换结果。 | `m_auto = oak_auto_fit(x, ks=[0.5, 1.0, 2.0])`<br>`z_auto = oak_auto_transform(m_auto, x)` |
+| `oak_inverse_transform(model, y, tol=1e-10)` | 将 `y` 数值反算回原始尺度。 | `x_rec = oak_inverse_transform(m_auto, z_auto, tol=1e-10)` |
+
+```python
+import numpy as np
+
+# from your_python_module import oak_auto_fit, oak_auto_transform, oak_inverse_transform
+
+rng = np.random.default_rng(42)
+x = rng.lognormal(mean=1.0, sigma=0.9, size=150)
+
+m_auto = oak_auto_fit(x)
+z_auto = oak_auto_transform(m_auto, x)
+x_rec = oak_inverse_transform(m_auto, z_auto)
+print(np.nanmax(np.abs(x - x_rec)))
 ```
