@@ -1,10 +1,8 @@
 Package: oaktransform
-Title: Order-Preserving, Anchored, Knot-Based (OAK) Quantile Transformations
+Title: Transformacao e Ajuste de Dados com Funcoes Oak
 Version: 0.1.0
-Authors@R: person("Carl Oak", role = c("aut", "cre"))
-Description: Order-preserving, anchored, knot-based (OAK) quantile transformations
-    with manual parameter specification and automatic training-set selection.
+Authors@R: 
+    person("Carlos", email = "carloak1994@gmail.com", role = c("aut", "cre"))
+Description: Funcoes para transformacao assimetrica, ajuste manual ou automatico e inversao numerica de dados.
 License: MIT
 Encoding: UTF-8
-Imports:
-    stats
